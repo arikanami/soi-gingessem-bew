@@ -21,15 +21,15 @@ jobs:
 
       - name: Inject Genesys config from Secrets (if set)
         env:
-          GENESYS_DEPLOYMENT_ID: ${{ secrets.GENESYS_DEPLOYMENT_ID }}
-          GENESYS_DOMAIN: ${{ secrets.GENESYS_DOMAIN }}
+          GENESYS_DEPLOYMENT_ID: ${{ secrets.GEN_DEP_ID }}
+          GENESYS_DOMAIN: ${{ secrets.GEN_DOM_ID }}
         run: |
-          if [ -n "$GENESYS_DEPLOYMENT_ID" ] && [ -n "$GENESYS_DOMAIN" ]; then
+          if [ -n "$GEN_DEP_ID" ] && [ -n "$GEN_DOM_ID" ]; then
             python3 - <<'PY'
           import json, os
 
-          dep_id = os.environ["GENESYS_DEPLOYMENT_ID"].strip()
-          domain = os.environ["GENESYS_DOMAIN"].strip()
+          dep_id = os.environ["GEN_DEP_ID"].strip()
+          domain = os.environ["GEN_DOM_ID"].strip()
 
           content = (
               "enum GenesysConfig {\n"

@@ -1,0 +1,29 @@
+name: GenesysMessengerApp
+options:
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  GenesysCloud:
+    url: https://github.com/MyPureCloud/mobile-messenger-genesyscloud-spm.git
+    branch: main
+
+targets:
+  GenesysMessengerApp:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: GenesysCloud
+        product: GenesysCloud
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.genesysmessenger
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"

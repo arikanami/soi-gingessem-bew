@@ -1,0 +1,78 @@
+name: Build iOS (Unsigned IPA)
+
+on:
+  push:
+    branches:
+      - main
+      - "branch*"
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check Xcode version
+        run: xcodebuild -version
+
+      - name: Inject Genesys config from Secrets (if set)
+        env:
+          GENESYS_DEPLOYMENT_ID: ${{ secrets.GENESYS_DEPLOYMENT_ID }}
+          GENESYS_DOMAIN: ${{ secrets.GENESYS_DOMAIN }}
+        run: |
+          if [ -n "$GENESYS_DEPLOYMENT_ID" ] && [ -n "$GENESYS_DOMAIN" ]; then
+            python3 - <<'PY'
+          import json, os
+
+          dep_id = os.environ["GENESYS_DEPLOYMENT_ID"].strip()
+          domain = os.environ["GENESYS_DOMAIN"].strip()
+
+          content = (
+              "enum GenesysConfig {\n"
+              f"    static let deploymentId = {json.dumps(dep_id)}\n"
+              f"    static let domain = {json.dumps(domain)}\n"
+              "}\n"
+          )
+          with open("Sources/GenesysConfig.swift", "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
+            echo "Injected GenesysConfig from GitHub Secrets."
+          else
+            echo "Secrets not set — using values inside Sources/GenesysConfig.swift."
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive unsigned iOS app
+        run: |
+          xcodebuild archive \
+            -project GenesysMessengerApp.xcodeproj \
+            -scheme GenesysMessengerApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/GenesysMessengerApp.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/GenesysMessengerApp.xcarchive/Products/Applications/GenesysMessengerApp.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../../GenesysMessengerApp-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: genesys-ios-unsigned-ipa
+          path: GenesysMessengerApp-unsigned.ipa
+          retention-days: 1

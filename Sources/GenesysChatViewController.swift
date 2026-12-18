@@ -64,7 +64,8 @@ final class GenesysChatViewController: UIViewController {
         let account = MessengerAccount(
             deploymentId: deploymentId,
             domain: domain,
-            logging: true
+            logging: true,
+            sessionExpirationNoticeInterval: 0
         )
         let controller = ChatController(account: account)
         controller.delegate = self
@@ -99,8 +100,8 @@ extension GenesysChatViewController: ChatControllerDelegate {
         present(chatVC, animated: true)
     }
 
-    func didFailWithError(_ error: GCError!) {
-        let message = error.error.debugDescription
+    func didFailWithError(_ error: GCError?) {
+        let message = error.map { String(describing: $0) } ?? "Unknown error"
         print("Genesys Messenger error:", message)
         DispatchQueue.main.async {
             self.statusLabel.text = "Gagal memuat chat.\n\(message)"
